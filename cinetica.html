@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Informe de Crecimiento Intermetálico</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', 'Roboto', Arial, sans-serif;
+            background: linear-gradient(135deg, #e8eaf6 0%, #f5f5f5 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.12), 0 8px 24px rgba(0,0,0,0.06);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1a237e 0%, #283593 50%, #3949ab 100%);
+            padding: 28px 40px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .header .subtitle {
+            font-size: 13px;
+            opacity: 0.8;
+            font-weight: 300;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .header .badge {
+            background: rgba(255,255,255,0.15);
+            padding: 8px 18px;
+            border-radius: 20px;
+            font-size: 13px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .content { padding: 32px 40px 40px; }
+
+        .section-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #1a237e;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(to right, #c5cae9, transparent);
+        }
+
+        .controles {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 24px;
+            margin-bottom: 36px;
+            background: #f8f9fc;
+            padding: 24px 28px;
+            border-radius: 12px;
+            border: 1px solid #e8eaf6;
+        }
+
+        .control-group { padding: 0 4px; }
+
+        .control-group label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+            font-weight: 500;
+            color: #37474f;
+            margin-bottom: 10px;
+        }
+
+        .control-group .valor {
+            font-weight: 700;
+            color: #1a237e;
+            background: #e8eaf6;
+            padding: 3px 12px;
+            border-radius: 10px;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .control-group input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: linear-gradient(to right, #c5cae9, #3949ab);
+            outline: none;
+            transition: background 0.2s;
+        }
+
+        .control-group input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: white;
+            border: 3px solid #3949ab;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(57,73,171,0.3);
+            transition: transform 0.15s;
+        }
+
+        .control-group input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        .control-group input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: white;
+            border: 3px solid #3949ab;
+            cursor: pointer;
+        }
+
+        .graficos {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+            gap: 28px;
+        }
+
+        .grafico {
+            background: white;
+            border-radius: 12px;
+            padding: 20px 20px 10px;
+            border: 1px solid #e8eaf6;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.03);
+            transition: box-shadow 0.3s;
+        }
+
+        .grafico:hover {
+            box-shadow: 0 8px 28px rgba(0,0,0,0.06);
+        }
+
+        .grafico canvas { width: 100% !important; height: auto !important; }
+
+        .footer {
+            margin-top: 32px;
+            padding: 18px 40px;
+            border-top: 1px solid #e8eaf6;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            font-size: 12px;
+            color: #9e9e9e;
+        }
+
+        .footer .param-info {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .footer .param-info span {
+            background: #f5f5f5;
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-family: 'Consolas', monospace;
+            font-size: 12px;
+            color: #616161;
+        }
+
+        @media (max-width: 600px) {
+            body { padding: 15px; }
+            .content { padding: 20px; }
+            .header { padding: 20px; }
+            .header h1 { font-size: 18px; }
+            .graficos { grid-template-columns: 1fr; }
+            .grafico { min-width: unset; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <div>
+            <h1>Crecimiento de Capa Intermetálica</h1>
+            <div class="subtitle">Modelado cinético · Arrhenius &amp; Fick</div>
+        </div>
+        <div class="badge">Informe técnico · v2.0</div>
+    </div>
+
+    <div class="content">
+        <div class="section-title">Parámetros de simulación</div>
+
+        <div class="controles">
+            <div class="control-group">
+                <label>
+                    Energía de Activación (E)
+                    <span id="valorE" class="valor">100 000 J/mol</span>
+                </label>
+                <input type="range" id="energia" min="50000" max="200000" step="1000" value="100000">
+            </div>
+            <div class="control-group">
+                <label>
+                    Factor Pre-exponencial (A)
+                    <span id="valorA" class="valor">1.00e7</span>
+                </label>
+                <input type="range" id="factorA" min="1e5" max="1e9" step="1e5" value="1e7">
+            </div>
+            <div class="control-group">
+                <label>
+                    Constante cinética (k)
+                    <span id="valorK" class="valor">2.00</span>
+                </label>
+                <input type="range" id="kValue" min="0.1" max="10" step="0.1" value="2">
+            </div>
+        </div>
+
+        <div class="section-title">Gráficas</div>
+
+        <div class="graficos">
+            <div class="grafico">
+                <canvas id="arrheniusChart"></canvas>
+            </div>
+            <div class="grafico">
+                <canvas id="fickChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <span>R = 8.314 J·mol⁻¹·K⁻¹</span>
+        <div class="param-info">
+            <span id="footerE">E = 100 000 J/mol</span>
+            <span id="footerA">A = 1.00e7</span>
+            <span id="footerK">k = 2.00</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    const R = 8.314;
+
+    const temp = [300, 320, 340, 360, 380, 400, 420, 440, 460, 480, 500];
+    const tiempo = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20];
+
+    const formatNum = (n, dec) => {
+        if (n >= 1e6) return (n / 1e6).toFixed(2) + 'e6';
+        if (n >= 1e3) return (n / 1e3).toFixed(2) + 'e3';
+        return n.toFixed(dec);
+    };
+
+    const grafOpts = (title, xLabel, yLabel, color) => ({
+        responsive: true,
+        maintainAspectRatio: true,
+        interaction: { intersect: false, mode: 'index' },
+        plugins: {
+            title: {
+                display: true,
+                text: title,
+                font: { size: 15, weight: '600', family: 'Segoe UI' },
+                padding: { bottom: 12 },
+                color: '#37474f'
+            },
+            legend: {
+                labels: { font: { size: 12 }, color: '#546e7a', usePointStyle: true, padding: 16 }
+            },
+            tooltip: {
+                backgroundColor: '#263238',
+                titleFont: { size: 12 },
+                bodyFont: { size: 12 },
+                cornerRadius: 8,
+                padding: 10,
+                displayColors: false
+            }
+        },
+        scales: {
+            x: {
+                title: { display: true, text: xLabel, font: { size: 12, weight: '500' }, color: '#546e7a' },
+                grid: { color: 'rgba(0,0,0,0.05)', drawBorder: false },
+                ticks: { font: { size: 11 }, color: '#78909c' }
+            },
+            y: {
+                title: { display: true, text: yLabel, font: { size: 12, weight: '500' }, color: '#546e7a' },
+                grid: { color: 'rgba(0,0,0,0.05)', drawBorder: false },
+                ticks: { font: { size: 11 }, color: '#78909c' },
+                beginAtZero: false
+            }
+        }
+    });
+
+    const ctxArr = document.getElementById('arrheniusChart').getContext('2d');
+    const arrheniusChart = new Chart(ctxArr, {
+        type: 'scatter',
+        data: {
+            datasets: [{
+                label: 'k (Arrhenius)',
+                data: [],
+                borderColor: '#e53935',
+                backgroundColor: (ctx) => {
+                    const g = ctx.chart.ctx.createLinearGradient(0, 0, 0, 300);
+                    g.addColorStop(0, 'rgba(229,57,53,0.25)');
+                    g.addColorStop(1, 'rgba(229,57,53,0.01)');
+                    return g;
+                },
+                showLine: true,
+                tension: 0.4,
+                pointRadius: 4,
+                pointHoverRadius: 7,
+                pointBackgroundColor: '#e53935',
+                pointBorderColor: 'white',
+                pointBorderWidth: 2,
+                borderWidth: 2.5,
+                fill: true
+            }]
+        },
+        options: grafOpts('Arrhenius: Constante cinética vs Temperatura', 'Temperatura (K)', 'k (s⁻¹)', '#e53935')
+    });
+
+    const ctxFick = document.getElementById('fickChart').getContext('2d');
+    const fickChart = new Chart(ctxFick, {
+        type: 'scatter',
+        data: {
+            datasets: [{
+                label: 'Espesor intermetálico x',
+                data: [],
+                borderColor: '#1e88e5',
+                backgroundColor: (ctx) => {
+                    const g = ctx.chart.ctx.createLinearGradient(0, 0, 0, 300);
+                    g.addColorStop(0, 'rgba(30,136,229,0.25)');
+                    g.addColorStop(1, 'rgba(30,136,229,0.01)');
+                    return g;
+                },
+                showLine: true,
+                tension: 0.4,
+                pointRadius: 4,
+                pointHoverRadius: 7,
+                pointBackgroundColor: '#1e88e5',
+                pointBorderColor: 'white',
+                pointBorderWidth: 2,
+                borderWidth: 2.5,
+                fill: true
+            }]
+        },
+        options: grafOpts('Crecimiento Intermetálico (Fick)', 'Tiempo (s¹/²)', 'Espesor x (μm)', '#1e88e5')
+    });
+
+    function actualizarGraficos() {
+        let E = parseFloat(document.getElementById('energia').value);
+        let A = parseFloat(document.getElementById('factorA').value);
+        let kConst = parseFloat(document.getElementById('kValue').value);
+
+        const eStr = Number(E).toLocaleString('es');
+        const aStr = A >= 1e6 ? (A / 1e6).toFixed(2) + 'e6' : A.toExponential(2);
+        const kStr = kConst.toFixed(2);
+
+        document.getElementById('valorE').innerText = eStr + ' J/mol';
+        document.getElementById('valorA').innerText = aStr;
+        document.getElementById('valorK').innerText = kStr;
+
+        document.getElementById('footerE').innerText = 'E = ' + eStr + ' J/mol';
+        document.getElementById('footerA').innerText = 'A = ' + aStr;
+        document.getElementById('footerK').innerText = 'k = ' + kStr;
+
+        let arrheniusData = temp.map(T => A * Math.exp(-E / (R * T)));
+        let fickData = tiempo.map(t => kConst * Math.sqrt(t));
+
+        arrheniusChart.data.datasets[0].data = temp.map((T, i) => ({ x: T, y: arrheniusData[i] }));
+        arrheniusChart.update();
+
+        fickChart.data.datasets[0].data = tiempo.map((t, i) => ({ x: t, y: fickData[i] }));
+        fickChart.update();
+    }
+
+    actualizarGraficos();
+
+    ['energia', 'factorA', 'kValue'].forEach(id => {
+        document.getElementById(id).addEventListener('input', actualizarGraficos);
+    });
+</script>
+</body>
+</html>
